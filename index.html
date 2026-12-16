@@ -285,6 +285,18 @@ details summary{cursor:pointer}textarea{width:100%;min-height:70px;margin-top:10
   <select id="pr2"><option value="s">Standard report</option><option value="d">Dispute-ready record (hours, pay check, changes)</option></select>
   <button id="prb">Preview &amp; print</button>
 </div>
+
+<div class="card k5" id="fdc"><div class="ct" style="color:var(--indigo)">🔎 Find weeks &amp; months</div>
+  <div class="lbl" style="margin:6px 0 10px">Type a number of hours or days, like <b>43 hours</b> or <b>6 days</b>, and see which weeks or months reached it.</div>
+  <div class="grid">
+    <div class="full"><label>Hours or days</label><input type="text" id="fdq" placeholder="e.g. 43 hours or 6 days" autocomplete="off"></div>
+    <div><label>If you type only a number</label><select id="fdu"><option value="h">Count hours</option><option value="d">Count days</option></select></div>
+    <div><label>Look at</label><select id="fdg"><option value="w">Weeks</option><option value="m">Months</option></select></div>
+    <div><label>Match</label><select id="fdm"><option value="ge">That or more</option><option value="le">That or less</option></select></div>
+    <div><label>Year</label><select id="fdy"></select></div>
+  </div>
+  <div id="fdo" style="margin-top:12px"></div>
+</div>
 </div>
 <div class="hsec" id="h3" data-g="h">
 <div class="card k6"><div class="ct" style="color:var(--warn)">Public holidays &amp; special days</div>
@@ -530,7 +542,7 @@ function render(){
   $("sk").textContent=sg2(lfS);$("sk").className="big"+(lfS<=0?" neg":"");
   $("sksub").textContent=(lfS/60/(TARGET/300)).toFixed(1)+" days"+(st.join?"":" \u00b7 set your joining date to start earning");
   $("skb").innerHTML='<div class="row"><span>Opening balance</span><span class="hrs">'+fmt((st.sickOpen||0)*60)+'</span></div><div class="row"><span>+ Earned from working</span><span class="hrs pos">'+fmt(accS)+'</span></div><div class="row"><span>\u2212 Sick leave taken</span><span class="hrs neg">'+fmt(tkS)+'</span></div><div class="row"><span><b>= Sick leave left</b></span><span class="hrs"><b>'+sg2(lfS)+'</b></span></div>';
-  fillPrY();perFillAll();openUI();sumPeriod();ytdDraw();balDraw();cashDraw();drawDtl();drawRep();drawHol();
+  fillPrY();perFillAll();openUI();sumPeriod();ytdDraw();balDraw();cashDraw();fdDraw();drawDtl();drawRep();drawHol();
   ctx={shown:shown,weeks:weeks,bank:bank,left:left,leftS:lfS,wp:wp,after:after};
   var sc=$("sum");
   if(!viewW&&viewY){
@@ -1004,6 +1016,34 @@ function bkwFill(){var el=$("bkwh");if(!el)return;var cur=+st.weekly||38,h="",fo
   if(!found)h='<option value="'+cur+'">'+cur+' hours a week</option>'+h;
   if(el.getAttribute("data-h")!==h){el.innerHTML=h;el.setAttribute("data-h",h)}el.value=String(cur)}
 $("bkwh").addEventListener("change",function(){var v=parseFloat(this.value);if(!(v>=1&&v<=80))return;st.weekly=v;setTarget();save();wUI();render();bkUI();toast("Banked hours now count against "+v+" hours a week.")});
+function fdParse(){var t=($("fdq").value||"").trim().toLowerCase(),u=$("fdu").value,m=/^([0-9]+(?:[.,][0-9]+)?)\s*([a-z]*)/.exec(t);if(!m)return null;
+  var n=parseFloat(m[1].replace(",","."));if(!(n>=0))return null;var w=m[2];
+  if(/^(d|day|days)$/.test(w))u="d";else if(/^(h|hr|hrs|hour|hours)$/.test(w))u="h";return {n:n,u:u}}
+function fdDraw(){var el=$("fdo");if(!el)return;
+  var yrs={};data.forEach(function(e){if(e.t=="s"&&e.h>0)yrs[e.d.slice(0,4)]=1});
+  var ye=$("fdy"),yh='<option value="">All years</option>'+Object.keys(yrs).sort().reverse().map(function(y){return '<option value="'+y+'">'+y+'</option>'}).join("");
+  if(ye.getAttribute("data-h")!==yh){var keep=ye.value;ye.innerHTML=yh;ye.setAttribute("data-h",yh);ye.value=keep&&yrs[keep]?keep:""}
+  var q=fdParse();if(!q){el.innerHTML='<div class="lbl">Type a number above, for example 43 hours or 6 days.</div>';return}
+  var g=$("fdg").value,cmp=$("fdm").value,yr=ye.value,P={};
+  data.forEach(function(e){if(e.t!="s"||!(e.h>0))return;var k=g=="w"?monday(e.d):e.d.slice(0,7),p=P[k]||(P[k]={k:k,h:0,days:{}});p.h+=e.h;p.days[e.d]=1});
+  var rows=Object.keys(P).map(function(k){return {k:k,h:P[k].h,d:Object.keys(P[k].days).length}}).filter(function(r){var py=g=="w"?addD(r.k,3).slice(0,4):r.k.slice(0,4);return !yr||py===yr});
+  var val=function(r){return q.u=="h"?r.h:r.d},tgt=q.u=="h"?Math.round(q.n*60):q.n,
+    hit=function(r){return cmp=="ge"?val(r)>=tgt:val(r)<=tgt},
+    unit=q.u=="h"?"hours":"days",per=g=="w"?"week":"month",
+    txt=fmt(Math.round(q.n*60)).replace(" 00m","h").replace(/^0h /,"");
+  var want=q.u=="h"?(q.n%1===0?q.n+" hours":fmt(Math.round(q.n*60))):q.n+(q.n==1?" day":" days");
+  if(!rows.length){el.innerHTML='<div class="empty">No '+per+'s with shifts'+(yr?" in "+yr:"")+' yet.</div>';return}
+  var M=rows.filter(hit).sort(function(a,b){return a.k<b.k?1:-1});
+  var lab=function(r){return g=="w"?'<b>Week '+isoWk(r.k)+'</b><br><span class="lbl" style="font-size:11px">'+fmtD(r.k)+" \u2013 "+fmtD(addD(r.k,6))+'</span>':'<b>'+MN[+r.k.slice(5,7)-1]+" "+r.k.slice(0,4)+'</b>'};
+  var head='<div style="font-weight:700;margin-bottom:8px">'+M.length+" of "+rows.length+" "+per+(rows.length==1?"":"s")+" with "+want+(cmp=="ge"?" or more":" or less")+(yr?" in "+yr:"")+'</div>';
+  if(!M.length){var best=rows.slice().sort(function(a,b){return cmp=="ge"?val(b)-val(a):val(a)-val(b)})[0];
+    el.innerHTML=head+'<div class="lbl">None found. '+(cmp=="ge"?"Your busiest":"Your quietest")+" "+per+" had "+(q.u=="h"?fmt(best.h):best.d+(best.d==1?" day":" days"))+" ("+(g=="w"?"week "+isoWk(best.k):MN[+best.k.slice(5,7)-1]+" "+best.k.slice(0,4))+").</div>";return}
+  var th=function(t,l){return '<th style="text-align:'+(l?"left":"right")+';padding:6px 4px;border-bottom:1px solid var(--line);color:var(--muted);font-weight:600;font-size:12px">'+t+'</th>'},
+    td=function(t,l,b){return '<td style="text-align:'+(l?"left":"right")+';padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top'+(b?";font-weight:700;color:var(--accent)":"")+'">'+t+'</td>'},body="";
+  M.forEach(function(r){body+='<tr>'+td(lab(r),1)+td(fmt(r.h),0,q.u=="h")+td(String(r.d),0,q.u=="d")+'</tr>'});
+  el.innerHTML=head+'<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:14px;width:100%"><tr>'+th(g=="w"?"Week":"Month",1)+th("Hours worked")+th("Days worked")+'</tr>'+body+'</table></div>'
+    +'<div class="lbl" style="margin-top:8px">Hours and days count shifts only. Leave and days off are not counted. A day counts once however many shifts you worked.</div>'}
+["fdq","fdu","fdg","fdm","fdy"].forEach(function(i){$(i).addEventListener("input",fdDraw);$(i).addEventListener("change",fdDraw)});
 function dayUI(){var d=new Date(),w=d.toLocaleDateString("en-AU",{weekday:"long"}),dt=d.toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric"}),t=iso(d);
   $("tdy").innerHTML='<div style="font-size:12px;color:var(--muted)">Today is</div><div style="font-size:30px;font-weight:800;color:var(--day)">'+w+'</div><div style="font-size:12px;color:var(--muted)">'+dt+'</div>';
   if(t!==lastD){lastD=t;if(!st.clk)$("ckd").value=t}}
