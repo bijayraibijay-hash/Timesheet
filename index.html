@@ -440,7 +440,7 @@ function jpick(o){var c={};JF.forEach(function(f){if(o[f]!==undefined)c[f]=o[f]}
   st=Object.assign(st,g,cfg);st.jobs=jobs;st.cj=cj;
   try{data=JSON.parse(localStorage.getItem(jdK(cj))||"[]")}catch(e){try{data=JSON.parse(localStorage.getItem(jdK(cj)+"_bak")||"[]")}catch(e2){}}})();
 function setTarget(){TARGET=Math.round((parseFloat(st.weekly)||38)*60)}function WH(){return String(TARGET/60)}setTarget();
-function save(){payDirty=true;try{var k=jdK(st.cj),old=localStorage.getItem(k),nw=JSON.stringify(data);if(old&&old!==nw)localStorage.setItem(k+"_bak",old);localStorage.setItem(k,nw);
+function save(){normData();payDirty=true;try{var k=jdK(st.cj),old=localStorage.getItem(k),nw=JSON.stringify(data);if(old&&old!==nw)localStorage.setItem(k+"_bak",old);localStorage.setItem(k,nw);
   st.jobs.forEach(function(j){if(j.id===st.cj)j.name=st.place||j.name||""});
   var g={},c={};Object.keys(st).forEach(function(f){if(JF.indexOf(f)>=0)c[f]=st[f];else g[f]=st[f]});
   localStorage.setItem(SKEY,JSON.stringify(g));localStorage.setItem(jcK(st.cj),JSON.stringify(c));stgUI();snapSoon()}catch(e){toast("Could not save. Your phone storage may be full. Make a backup now.")}}
@@ -511,7 +511,7 @@ function wkMon(y,n){var j=new Date(y+"-01-04T00:00:00");j.setDate(j.getDate()-(j
 function addD(s,n){var d=new Date(s+"T00:00:00");d.setDate(d.getDate()+n);return iso(d)}
 function isoWk(w){var d=new Date(w+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+3);var j=new Date(Date.UTC(d.getUTCFullYear(),0,1));return Math.ceil(((d-j)/864e5+1)/7)}
 function logH(e){return (e.log||[]).map(function(x){return '<small class="lg">✎ '+pretty(x.at)+': '+esc(x.why)+' (was '+esc(x.was)+')</small>'}).join("")}
-function render(){
+function render(){if(normData())save();
   data.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:b.id-a.id});
   var thisW=monday(iso(new Date())),weeks={},wp={};
   data.forEach(function(e){var w=monday(e.d);weeks[w]=weeks[w]||0;weeks[w]+=e.h;wp[w]=(wp[w]||0)+payE(e)});
@@ -1044,6 +1044,7 @@ function fdDraw(){var el=$("fdo");if(!el)return;
   el.innerHTML=head+'<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:14px;width:100%"><tr>'+th(g=="w"?"Week":"Month",1)+th("Hours worked")+th("Days worked")+'</tr>'+body+'</table></div>'
     +'<div class="lbl" style="margin-top:8px">Hours and days count shifts only. Leave and days off are not counted. A day counts once however many shifts you worked.</div>'}
 ["fdq","fdu","fdg","fdm","fdy"].forEach(function(i){$(i).addEventListener("input",fdDraw);$(i).addEventListener("change",fdDraw)});
+function normData(){var ch=false;data.forEach(function(e){if(!e.t){e.t="s";ch=true}});if(ch)payDirty=true;return ch}
 function dayUI(){var d=new Date(),w=d.toLocaleDateString("en-AU",{weekday:"long"}),dt=d.toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric"}),t=iso(d);
   $("tdy").innerHTML='<div style="font-size:12px;color:var(--muted)">Today is</div><div style="font-size:30px;font-weight:800;color:var(--day)">'+w+'</div><div style="font-size:12px;color:var(--muted)">'+dt+'</div>';
   if(t!==lastD){lastD=t;if(!st.clk)$("ckd").value=t}}
