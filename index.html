@@ -49,6 +49,8 @@ button{font:inherit;border:0;border-radius:12px;padding:12px;background:var(--ac
 .navb{display:flex;gap:6px}
 .lg{color:var(--warn)}
 button:disabled{opacity:.4}
+tr[data-wk],tr[data-mo],tr[data-yr]{cursor:pointer}
+tr[data-wk]:active,tr[data-mo]:active,tr[data-yr]:active{background:var(--bg)}
 .hnav{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;-webkit-overflow-scrolling:touch}
 .hnav button{width:auto;flex:none;margin:0;padding:8px 14px;min-height:40px;border-radius:20px;background:var(--card);color:var(--text);border:1px solid var(--line);font-size:14px;font-weight:600}
 .hnav button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -403,6 +405,13 @@ details summary{cursor:pointer}textarea{width:100%;min-height:70px;margin-top:10
 </div>
 </div>
 <nav id="tabs"><button data-t="p1" class="on">⏱<br>Clock</button><button data-t="p2">📊<br>Summary</button><button data-t="p3">📅<br>History</button></nav>
+</div>
+
+<div id="wdv" style="display:none;position:fixed;top:0;right:0;bottom:0;left:0;z-index:80;background:rgba(0,0,0,.5)">
+  <div id="wds" style="position:absolute;left:0;right:0;bottom:0;max-height:90%;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);color:var(--text);border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;box-shadow:0 -6px 24px rgba(0,0,0,.25)">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="ct" id="wdt" style="color:var(--accent)">Week</div><div class="lbl" id="wdr"></div></div><button id="wdx" class="sec" style="width:auto;margin:0;padding:8px 16px;min-height:0">Close</button></div>
+    <div id="wdb" style="margin-top:12px"></div>
+  </div>
 </div>
 
 <div id="pvw"><div class="pvbar"><div class="r2"><button id="pvp">Print / Save as PDF</button><button id="pvc" class="sec">Close</button></div><div class="pvtip">Tip: tap Print. On iPhone, pinch out on the preview and use Share to save the PDF. On Android, choose Save as PDF as the printer.</div></div><div id="pvb" class="pr"></div></div>
@@ -826,7 +835,7 @@ function tableHTML(rows,gran){
   tt={wo:0,lv:0,ex:0,sh:0,pay:0,rc:0,any:false},pm=function(v){return st.rate||v?money(v):"\u2013"},nl=function(v){return v===null?"\u2013":fmt(v)};
   var h='<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12px;width:100%;white-space:nowrap"><tr>'+th(gran=="d"?"Day":gran=="w"?"Week":gran=="m"?"Month":"Year",1)+th("Worked")+th("Leave")+th("Extra")+th("Short")+th("Est. pay")+th("Received")+'</tr>';
   rows.slice().reverse().forEach(function(r){tt.wo+=r.wo;tt.lv+=r.lv;tt.ex+=r.ex||0;tt.sh+=r.sh||0;tt.pay+=r.pay;tt.rc+=r.rc;if(r.hasRc)tt.any=true;
-    h+='<tr>'+td(r.lab2,1)+td(fmt(r.wo))+td(fmt(r.lv))+td(nl(r.ex))+td(nl(r.sh))+td(pm(r.pay))+td(r.hasRc?money(r.rc):"\u2013")+'</tr>'});
+    h+='<tr'+(r.key?(gran=="w"||gran=="d"?' data-wk="'+r.key+'"':gran=="m"?' data-mo="'+r.key+'"':''):'')+'>'+td(r.lab2,1)+td(fmt(r.wo))+td(fmt(r.lv))+td(nl(r.ex))+td(nl(r.sh))+td(pm(r.pay))+td(r.hasRc?money(r.rc):"\u2013")+'</tr>'});
   h+='<tr>'+td("Total",1,1)+td(fmt(tt.wo),0,1)+td(fmt(tt.lv),0,1)+td(gran=="d"?"\u2013":fmt(tt.ex),0,1)+td(gran=="d"?"\u2013":fmt(tt.sh),0,1)+td(pm(tt.pay),0,1)+td(tt.any?money(tt.rc):"\u2013",0,1)+'</tr></table></div>';
   return h+'<div class="lbl" style="margin-top:6px">Extra and short hours count finished weeks against '+WH()+'h'+(gran=="d"?" and need a whole week, so they aren\u2019t shown for single days":", by week start")+'. Wages are estimates until you enter pay received for a week.</div>'}
 function drawRep(){if(!$("repd").open)return;var r=perRange("cp_"),wh=$("rp2").value;
@@ -985,10 +994,10 @@ function balDraw(){var el=$("bgo");if(!el)return;
   rows="";
   P.slice().reverse().forEach(function(p){var asAt=p.pe<now?p.pe:now,e=B.at(asAt),b0=B.at(addD(p.ps,-1)),cur=p.ps<=now&&now<=p.pe,
     db=e.b-b0.b,da=e.a-b0.a,ds=e.s-b0.s;
-    rows+='<tr'+(cur?' style="background:var(--bg)"':'')+'><td style="padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top"><b>'+p.l+'</b>'+(cur?' <span class="lbl" style="color:var(--accent)">now</span>':'')+'<br><span class="lbl" style="font-size:11px">'+p.l2+'</span></td>'
+    rows+='<tr'+(g=="w"?' data-wk="'+p.ps+'"':g=="m"?' data-mo="'+p.ps.slice(0,7)+'"':' data-yr="'+p.ps.slice(0,4)+'"')+(cur?' style="background:var(--bg)"':'')+'><td style="padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top"><b>'+p.l+'</b>'+(cur?' <span class="lbl" style="color:var(--accent)">now</span>':'')+'<br><span class="lbl" style="font-size:11px">'+p.l2+'</span></td>'
       +cell((e.b<0?"\u2212":"+")+fmt(Math.abs(e.b)),sgn(db),db>=0)+cell(sv(e.a),sgn(da),da>=0)+cell(sv(e.s),sgn(ds),ds>=0)+'</tr>'});
   el.innerHTML='<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:14px;width:100%"><tr>'+th("Period",1)+th("Banked hours")+th("Annual leave")+th("Sick leave")+'</tr>'+rows+'</table></div>'
-    +'<div class="lbl" style="margin-top:8px">Each box shows what you had left at the end of the '+(g=="w"?"week":g=="m"?"month":"year")+', with the change during that period underneath. Banked hours count finished weeks only against your '+WH()+'h target. Leave is earned by whole weeks worked'+(st.join?"":". Set your joining date to see leave build up")+'.</div>'}
+    +'<div class="lbl" style="margin-top:8px">Tap a row to see its details. Each box shows what you had left at the end of the '+(g=="w"?"week":g=="m"?"month":"year")+', with the change during that period underneath. Banked hours count finished weeks only against your '+WH()+'h target. Leave is earned by whole weeks worked'+(st.join?"":". Set your joining date to see leave build up")+'.</div>'}
 $("bgv").addEventListener("change",balDraw);$("bgy").addEventListener("change",balDraw);
 function CASH(){return st.wt==="cash"}
 function wtLabel(){var w=st.wt||"tfn";return w=="cash"?"Paid in cash":w=="abn"?"ABN (contractor)":"TFN (employee"+({ft:", full-time",pt:", part-time",cas:", casual"}[st.et]||"")+")"}
@@ -1040,11 +1049,55 @@ function fdDraw(){var el=$("fdo");if(!el)return;
     el.innerHTML=head+'<div class="lbl">None found. '+(cmp=="ge"?"Your busiest":"Your quietest")+" "+per+" had "+(q.u=="h"?fmt(best.h):best.d+(best.d==1?" day":" days"))+" ("+(g=="w"?"week "+isoWk(best.k):MN[+best.k.slice(5,7)-1]+" "+best.k.slice(0,4))+").</div>";return}
   var th=function(t,l){return '<th style="text-align:'+(l?"left":"right")+';padding:6px 4px;border-bottom:1px solid var(--line);color:var(--muted);font-weight:600;font-size:12px">'+t+'</th>'},
     td=function(t,l,b){return '<td style="text-align:'+(l?"left":"right")+';padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top'+(b?";font-weight:700;color:var(--accent)":"")+'">'+t+'</td>'},body="";
-  M.forEach(function(r){body+='<tr>'+td(lab(r),1)+td(fmt(r.h),0,q.u=="h")+td(String(r.d),0,q.u=="d")+'</tr>'});
+  M.forEach(function(r){body+='<tr'+(g=="w"?' data-wk="'+r.k+'"':' data-mo="'+r.k+'"')+'>'+td(lab(r),1)+td(fmt(r.h),0,q.u=="h")+td(String(r.d),0,q.u=="d")+'</tr>'});
   el.innerHTML=head+'<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:14px;width:100%"><tr>'+th(g=="w"?"Week":"Month",1)+th("Hours worked")+th("Days worked")+'</tr>'+body+'</table></div>'
-    +'<div class="lbl" style="margin-top:8px">Hours and days count shifts only. Leave and days off are not counted. A day counts once however many shifts you worked.</div>'}
+    +'<div class="lbl" style="margin-top:8px">Tap a row to see that week\u2019s details. Hours and days count shifts only. Leave and days off are not counted. A day counts once however many shifts you worked.</div>'}
 ["fdq","fdu","fdg","fdm","fdy"].forEach(function(i){$(i).addEventListener("input",fdDraw);$(i).addEventListener("change",fdDraw)});
 function normData(){var ch=false;data.forEach(function(e){if(!e.t){e.t="s";ch=true}});if(ch)payDirty=true;return ch}
+var wdMon="";
+function closeWD(){$("wdv").style.display="none"}
+function goEntries(o){closeWD();
+  if(o.w){viewW=monday(o.w);viewY=addD(viewW,3).slice(0,4);viewM="";$("jd").value=isoWk(viewW);$("yr").value=viewY;$("mo").value=""}
+  else if(o.m){viewW="";viewY=o.m.slice(0,4);viewM=o.m.slice(5,7);$("yr").value=viewY;$("mo").value=viewM;$("jd").value=""}
+  else if(o.y){viewW="";viewY=o.y;viewM="";$("yr").value=viewY;$("mo").value="";$("jd").value=""}
+  render();showTab("p3");showH("h1")}
+function wkDetail(d0){var mon=monday(d0),sun=addD(mon,6),today=iso(new Date()),jw=st.join?monday(st.join):"",cash=CASH();wdMon=mon;
+  var E=data.filter(function(e){return e.d>=mon&&e.d<=sun}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:((a.ci||"")<(b.ci||"")?-1:1)});
+  if(payDirty)payAll();
+  var worked=0,leave=0,days={},tot=0,pay=0,otm=0;
+  E.forEach(function(e){tot+=e.h;pay+=payE(e);if(e.t=="s"){worked+=e.h;if(e.h>0)days[e.d]=1}else if(e.t=="l")leave+=e.h;if(PB[e.id])otm+=PB[e.id].ot});
+  var done=sun<today&&(!jw||mon>=jw),diff=tot-TARGET,B=balTools(),en=B.at(sun<today?sun:today),
+  sgn=function(v){return (v<0?"\u2212":"+")+fmt(Math.abs(v))},sv=function(v){return (v<0?"\u2212":"")+fmt(Math.abs(v))},
+  c=function(l,v,col){return '<div><div class="lbl">'+l+'</div><div class="hrs" style="font-size:19px'+(col?";color:var(--"+col+")":"")+'">'+v+'</div></div>'};
+  $("wdt").textContent="Week "+isoWk(mon);$("wdr").textContent=fmtD(mon)+" \u2013 "+fmtD(sun);
+  var h='<div class="two" style="row-gap:12px">'+c("Hours worked",fmt(worked),"accent")+c("Days worked",Object.keys(days).length)
+    +(leave>0&&!cash?c("Leave in this week",fmt(leave)):"")
+    +(cash?"":c("Against "+WH()+"h",done?sgn(diff):"In progress",done?(diff<0?"danger":"accent"):""))
+    +(!cash&&done?c("Banked after this week",(en.b<0?"\u2212":"+")+fmt(Math.abs(en.b))):"")
+    +(!cash&&done?c("Annual leave left",sv(en.a))+c("Sick leave left",sv(en.s)):"")
+    +(st.rate>0?c(cash?"Cash earned":"Estimated pay",money(pay)):"")+(otHas()&&otm>0?c("Overtime",fmt(otm)):"")+'</div>';
+  h+='<div style="font-weight:700;margin:16px 0 4px">Day by day</div>';
+  for(var i=0;i<7;i++){var d=addD(mon,i),it=E.filter(function(e){return e.d===d}),ho=st.loc?holidayOn(d):null,body="",hrs=0;
+    it.forEach(function(e){var ed='<button class="del" style="color:var(--accent);padding:4px 8px" data-wed="'+e.id+'">Edit</button>',l="",r="";
+      if(e.t=="o"){l="<b>Day off</b>"+(e.h?" \u00b7 credited "+fmt(e.h):"")+(e.n?' <span class="lbl">'+esc(e.n)+'</span>':"");r='<span class="hrs" style="color:var(--purple)">Off</span>'}
+      else if(e.t=="l"){l="<b>"+(e.k=="sick"?"Sick leave":"Annual leave")+"</b>"+(e.n?' <span class="lbl">Reason: '+esc(e.n)+'</span>':"");r='<span class="hrs">'+fmt(e.h)+'</span>'}
+      else if(e.open){l="<b>In progress</b> \u00b7 in "+e.ci+(e.bi?" \u00b7 break "+e.bi+(e.bo?"\u2013"+e.bo:""):"");r='<span class="hrs" style="color:var(--warn)">Open</span>'}
+      else{hrs+=e.h;l="<b>"+e.ci+" \u2013 "+e.co+"</b>"+((e.bi&&e.bo)?'<br><span class="lbl">Break '+e.bi+"\u2013"+e.bo+" ("+fmt(m(e.bo)-m(e.bi))+")</span>":(e.half?'<br><span class="lbl">No break</span>':""))
+        +'<br><span class="lbl">'+[ptL(e).replace(" \u00b7 ",""),e.half?"Half shift":""].filter(Boolean).join(" \u00b7 ")+(e.n?(ptL(e)||e.half?" \u00b7 ":"")+esc(e.n):"")+'</span>';r='<span class="hrs">'+fmt(e.h)+'</span>'}
+      body+='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:4px 0"><div>'+l+(e.log?logH(e):"")+'</div><div style="white-space:nowrap">'+r+' '+ed+'</div></div>'});
+    h+='<div style="border-top:1px solid var(--line);padding:10px 0"><div style="font-weight:700">'+pretty(d)+(ho?' <span class="lbl" style="color:var(--blue)">\ud83c\udf89 '+esc(ho.n)+'</span>':"")+'</div>'+(body||'<div class="lbl">No entry</div>')+'</div>'}
+  h+='<div style="display:flex;gap:8px;margin-top:6px"><button class="sec" data-wnav="-1" style="margin:0">\u25c0 Previous week</button><button class="sec" data-wnav="1" style="margin:0">Next week \u25b6</button></div>'
+    +'<button data-wopen="1">Open this week in Entries</button>';
+  $("wdb").innerHTML=h;$("wdv").style.display="block";$("wds").scrollTop=0}
+$("wdx").onclick=closeWD;
+$("wdv").addEventListener("click",function(e){if(e.target===this)closeWD()});
+$("wdb").addEventListener("click",function(e){var t=e.target,ed=t.getAttribute&&t.getAttribute("data-wed"),nv=t.getAttribute&&t.getAttribute("data-wnav");
+  if(ed){closeWD();startEdit(ed);return}
+  if(nv){wkDetail(addD(wdMon,7*(+nv)));return}
+  if(t.getAttribute&&t.getAttribute("data-wopen")){goEntries({w:wdMon})}});
+document.addEventListener("click",function(e){var t=e.target;if(!t.closest||t.closest("button,input,select,a,label"))return;var r=t.closest("tr[data-wk],tr[data-mo],tr[data-yr]");if(!r)return;
+  var w=r.getAttribute("data-wk"),mo=r.getAttribute("data-mo"),y=r.getAttribute("data-yr");
+  if(w)wkDetail(w);else if(mo)goEntries({m:mo});else if(y)goEntries({y:y})});
 function dayUI(){var d=new Date(),w=d.toLocaleDateString("en-AU",{weekday:"long"}),dt=d.toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric"}),t=iso(d);
   $("tdy").innerHTML='<div style="font-size:12px;color:var(--muted)">Today is</div><div style="font-size:30px;font-weight:800;color:var(--day)">'+w+'</div><div style="font-size:12px;color:var(--muted)">'+dt+'</div>';
   if(t!==lastD){lastD=t;if(!st.clk)$("ckd").value=t}}
